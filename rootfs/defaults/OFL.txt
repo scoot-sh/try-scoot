@@ -1,10 +1,12 @@
-Nerd Fonts shipping in the try-scoot image (DroidSansM Nerd Font Propo,
-FiraCode Nerd Font) are Font Software under this license. Carried in the
+Fonts shipping in the try-scoot image (Symbols Nerd Font, Inter,
+JetBrains Mono) are Font Software under this license. Carried in the
 image because the nixpkgs font packages ship no license file of their own;
 condition 2 of the OFL requires each redistributed copy to contain the
 copyright notice and this license.
 
-Copyright (c) 2014, Ryan L McIntyre (https://ryanlmcintyre.com).
+Symbols Nerd Font: Copyright (c) 2014, Ryan L McIntyre (https://ryanlmcintyre.com).
+Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

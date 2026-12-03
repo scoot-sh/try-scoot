@@ -39,7 +39,7 @@
 }: let
   tinyLocales = pkgs.glibcLocales.override {allLocales = false;};
 
-  ginger = import ./ginger-night.nix {inherit lib;} {inherit scootFlake;};
+  look = import ./look.nix {inherit lib;} {inherit scootFlake;};
 
   # Same desktop profile as the default image, but without the
   # virtual-keyboard binds flag (Selkies delivers chords through the
@@ -86,8 +86,11 @@
       xkeyboard_config
       fontconfig
       dejavu_fonts
-      pkgs.nerd-fonts.droid-sans-mono
-      pkgs.nerd-fonts.fira-code
+      # The look's faces (Inter for the bar, JetBrains Mono for foot) and
+      # the Nerd symbols font for the bar icons and starship glyphs.
+      pkgs.inter
+      pkgs.jetbrains-mono
+      pkgs.nerd-fonts.symbols-only
       hicolor-icon-theme
       adwaita-icon-theme
       glib
@@ -105,7 +108,7 @@
       foot
       # Show-it-off apps, same as the default image: neovim (unwrapped:
       # the wrapper's providers cost ~190 MB NAR) and btop (the look's
-      # ginger-night theme), plus starship and bash-completion.
+      # btop theme), plus starship and bash-completion.
       pkgs.neovim-unwrapped
       pkgs.btop
       pkgs.starship
@@ -126,10 +129,16 @@
   };
 
   fontsConf = pkgs.makeFontsConf {
-    fontDirectories = with pkgs; [dejavu_fonts pkgs.nerd-fonts.droid-sans-mono pkgs.nerd-fonts.fira-code];
+    fontDirectories = with pkgs; [dejavu_fonts inter jetbrains-mono nerd-fonts.symbols-only];
   };
 
-  wallpaperPng =
+  # The wallpaper's file name under /defaults: the look's own format
+  # (WebP for afterglow) when the look is on, else the generated PNG.
+  wallpaperName =
+    if withLook
+    then desktopProfile.wallpaperName
+    else "wallpaper.png";
+  wallpaperFile =
     if withLook
     then desktopProfile.wallpaperFile
     else
@@ -237,9 +246,10 @@
     layer = overlay
   '';
 
-  # Same Nerd-Font bar face as the default image (the module icons need it).
+  # Same bar face as the default image (the look's Inter; icons from the
+  # Nerd symbols fallback in the generated bar.toml).
   barLookWrapper = writeShellScriptBin "scoot-bar-look" ''
-    exec ${scootbarPkg}/bin/scootbar daemon --font /usr/share/fonts/opentype/NerdFonts/DroidSansM/DroidSansMNerdFontPropo-Regular.otf "$@"
+    exec ${scootbarPkg}/bin/scootbar daemon --font ${pkgs.inter}/share/fonts/truetype/InterVariable.ttf "$@"
   '';
 
   # Same tiny bar helpers as the default image (see nix/image.nix).
@@ -260,7 +270,7 @@
   '';
 
   fuzzelLookWrapper = writeShellScriptBin "fuzzel-look" ''
-    exec ${pkgs.fuzzel}/bin/fuzzel${ginger.fuzzelFlags} "$@"
+    exec ${pkgs.fuzzel}/bin/fuzzel${look.fuzzelFlags} "$@"
   '';
 
   wtypeShim = writeShellScriptBin "wtype" ''
@@ -353,7 +363,13 @@
     mkdir -p $out/run
     cp -r ${../rootfs/defaults}/. $out/defaults/
     cp -r ${../rootfs/selkies/defaults}/. $out/defaults/
-    cp ${wallpaperPng} $out/defaults/wallpaper.png
+    cp ${wallpaperFile} $out/defaults/${wallpaperName}
+    ${lib.optionalString (wallpaperName != "wallpaper.png") ''
+      # Compat for /config volumes seeded before scoot v0.8.0: their
+      # config.toml still names /defaults/wallpaper.png (seed never
+      # overwrites). scootbg tells formats apart by content, not name.
+      ln -s ${wallpaperName} $out/defaults/wallpaper.png
+    ''}
     cp ${scootConfig} $out/defaults/scoot-config.toml
     cp ${barConfig} $out/defaults/bar.toml
     cp ${footConfig} $out/defaults/foot.ini
@@ -366,7 +382,7 @@
         ${lib.optionalString (desktopProfile.launchConfig != null) "cp ${desktopProfile.launchConfig} $out/defaults/launch.toml"}
       ''
       else ''
-        cp ${pkgs.writeText "starship.toml" ginger.starshipText} $out/defaults/starship.toml
+        cp ${pkgs.writeText "starship.toml" look.starshipText} $out/defaults/starship.toml
       ''
     }
     ${
@@ -376,7 +392,7 @@
         cp ${desktopProfile.nvimPlugin} $out/defaults/nvim-plugin.lua
         cat > $out/defaults/nvim-init.vim <<'VIM'
         " try-scoot nvim defaults (MIT): options only, no colors.
-        " Colors follow the ginger-night look via nvim/colors/scoot-look.lua
+        " Colors follow the look via nvim/colors/scoot-look.lua
         " + nvim/plugin/scoot-look.lua from the desktop profile.
         set termguicolors
         set background=dark
@@ -389,18 +405,20 @@
         cp ${desktopProfile.editorDesktopEntry} $out/defaults/scoot-editor.desktop
       ''
       else ''
-        cp ${pkgs.writeText "init.vim" ginger.nvimInit} $out/defaults/nvim-init.vim
+        cp ${pkgs.writeText "init.vim" look.nvimInit} $out/defaults/nvim-init.vim
       ''
     }
     ${
       if withLook
       then ''
         cp ${btopConfProfileFixed} $out/defaults/btop.conf
-        cp ${desktopProfile.btopTheme} $out/defaults/btop-theme.theme
+        mkdir -p $out/defaults/btop-themes
+        cp ${desktopProfile.btopTheme} $out/defaults/btop-themes/${desktopProfile.btopThemeNameBase}
       ''
       else ''
-        cp ${pkgs.writeText "btop.conf" ginger.btopConfText} $out/defaults/btop.conf
-        cp ${pkgs.writeText "ginger-night.theme" ginger.btopThemeText} $out/defaults/btop-theme.theme
+        cp ${pkgs.writeText "btop.conf" look.btopConfText} $out/defaults/btop.conf
+        mkdir -p $out/defaults/btop-themes
+        cp ${pkgs.writeText look.btopThemeName look.btopThemeText} $out/defaults/btop-themes/${look.btopThemeName}
       ''
     }
     mkdir -p $out/usr/local/bin
@@ -449,8 +467,8 @@
       "SELKIES_UI_TITLE=try-scoot"
     ]
     ++ lib.optionals (withDesktop && withLook) [
-      "XCURSOR_THEME=${ginger.cursor.name}"
-      "XCURSOR_SIZE=${toString ginger.cursor.size}"
+      "XCURSOR_THEME=${look.cursor.name}"
+      "XCURSOR_SIZE=${toString look.cursor.size}"
     ];
 in
   dockerTools.buildLayeredImage {

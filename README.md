@@ -5,10 +5,10 @@ docker run --rm -p 127.0.0.1:6080:6080 ghcr.io/scoot-sh/try-scoot
 
 # try-scoot
 
-![scoot's ginger-night desktop in try-scoot: a live btop column beside a welcome terminal, the floating bar with workspaces left, clock centered and window title, load, cpu and network on the right, the cat-peeking wallpaper at the right](docs/show-it-off.png)
+![try-scoot before scoot v0.8.0, in the retired ginger-night look: a live btop column beside a welcome terminal under a floating bar. The image now ships the afterglow look; this screenshot predates it](docs/show-it-off.png)
 
 The smallest fast way to try scoot: a lightweight desktop running scoot
-v0.6.2 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
+v0.8.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
 renderer resolves to the CPU tier here; software capture); no client install.
 
 - **Tiny:** 282.2 MiB pull, 842.7 MiB unpacked (`docker export`), with a
@@ -22,9 +22,9 @@ renderer resolves to the CPU tier here; software capture); no client install.
   A static desktop idles at 0.00% CPU (~40 MiB); a bash terminal alone
   ~52 MiB; the live btop column ~60-62 MiB at ~1.5-3% with no viewer
   (~2-4% with a viewer painting the damage).
-- **The look, live:** ginger-night by default (wallpaper, rings, bar,
-  foot palette, launcher, cursor), with a live bar (window title, load,
-  cpu, network) that still costs the bar process 0.00% CPU over 60 s idle.
+- **The look, live:** afterglow, scoot's default look (wallpaper, rings,
+  bar, foot palette, launcher, cursor), with a live bar (workspaces,
+  minimap, window title, load, cpu, network, clock).
 - **Agent-drivable:** every pixel of `docs/benchmark.md` was driven over
   `scoot msg` (key, pointer, type, screenshot) from outside the
   container; remote `Alt/Super+Return` chords fire over VNC too.
@@ -32,42 +32,40 @@ renderer resolves to the CPU tier here; software capture); no client install.
   columns above; `Super+d` opens the themed launcher (btop, foot, neovim
   all listed).
 
-What you see is scoot's `ginger-night` look (the cat-peeking desktop
-default, black field with one ginger accent): the wallpaper placed with
-`scootbg` `fit` on its black fill so the cat is never cropped, ginger
-focus rings, the floating translucent bar with the look's own icons (via
-the shipped DroidSansM Nerd Font Propo), the foot palette in the look's
-FiraCode Nerd Font, the themed launcher and the Mocu cursor (scoot's default
-cursor theme: white at its native 24 px, the same art the compositor draws
-as its built-in fallback). The
-look is read live from the scoot flake input
-(`looks/ginger-night/look.toml` through scoot's
-`nix/lib/look-shipped.nix`), so bumping `inputs.scoot` moves the image with
-it; see `nix/ginger-night.nix` for exactly what follows. One deliberate
-divergence: volume/battery modules and launcher buttons need a sound
-server, hardware, or apps that are not in this container, so the bar
-carries the look's load/cpu/network subset. Full screenshots in
-`docs/ginger-night-default.png` (VNC) and `docs/ginger-night-selkies.png`
-(Selkies, same desktop).
+What you see is scoot's default look, `afterglow`: one lavender, coral and
+amber gradient wallpaper (rendered by scoot from the look's own scene file,
+no photos), coral focus rings, the floating translucent bar in Inter with
+the look's icons (via the Symbols Nerd Font), the foot palette in JetBrains
+Mono, the themed launcher and the Mocu cursor (scoot's default cursor
+theme). The look is read live from the scoot flake input
+(`looks/afterglow/look.toml` through scoot's `nix/lib/look-shipped.nix`),
+so bumping `inputs.scoot` moves the image with it; see `nix/look.nix` for
+exactly what follows. One deliberate divergence: the volume and battery
+modules need a sound server or hardware that is not in this container, so
+the bar carries load and cpu modules in their place. The screenshots in
+`docs/` predate scoot v0.8.0 and still show the retired ginger-night look.
+A `/config` volume from an older image keeps its old bar and scoot
+config (seeding never overwrites); recreate it to get afterglow's bar and
+icons.
 
 What drove scoot: a no-GPU webtop you can open in a browser, and a desktop an
 agent can drive as easily as a person (scoot's control socket). This image is
-the "try it" visit: a welcome terminal, btop, the launcher, the bar, and the ginger-night
-look, with neovim on board.
+the "try it" visit: a welcome terminal, btop, the launcher, the bar, and the
+afterglow look, with neovim on board.
 
 ## Look
 
-The session look is `ginger-night` and only `ginger-night`: there is no env
-var to pick another scoot look. That is deliberate, not a missing knob --
-another look would need its whole registry in the image (palettes, app
-files, wallpaper bytes for five looks) plus a runtime switch that re-seeds
+The session look is `afterglow`, scoot's default, and only `afterglow`:
+there is no env var to pick another scoot look. That is deliberate, not a
+missing knob: another look would need its whole catalog in the image
+(palettes, app files, wallpaper bytes) plus a runtime switch that re-seeds
 every config; the image instead reads the one look from the flake at build
-time and follows it on bump. To try a different look, run scoot itself with
-that example's files (see the look's README in the scoot repo). Out of scope by design: per-look wallpapers beyond ginger-night's CatPeeking file
-(the `look-no-third-party` check pins it by name and sha256 so any other
-image fails), and the look's volume/battery backends and launcher buttons
-(they need a sound server, hardware, or desktop apps this container does
-not have).
+time and follows it on bump. To try a different look, run scoot itself
+with that example's files (see the look's README in the scoot repo). Out
+of scope by design: wallpapers beyond afterglow's own file (the
+`look-no-third-party` check pins it by name and sha256 so any other image
+fails), and the look's volume/battery backends (they need a sound server
+or hardware this container does not have).
 
 ## Run
 
@@ -230,7 +228,7 @@ nix build .#image-try-scoot && docker load < result
 
 Images are `dockerTools.buildLayeredImage` outputs for `x86_64-linux` and
 `aarch64-linux`. `nix flake check` runs the look-hygiene check (no vendored
-images under `rootfs/`; the ginger-night wallpaper from the scoot input
+images under `rootfs/`; the afterglow wallpaper from the scoot input
 pinned by name and sha256). See docs/ for layers, measurements, and the Selkies
 packaging decision.
 
@@ -247,7 +245,7 @@ scoot (`github:scoot-sh/scoot`) ships the compositor, `scootbar`, and
 `scootbg`; this image consumes that flake (`inputs.scoot`, nixpkgs followed
 so the image carries one stack) and runs headless scoot directly, captured
 by wayvnc. The desktop comes from the real `programs.scoot.desktop` profile
-(evaluated at build time via home-manager, ginger-night look, lock/idle off;
+(evaluated at build time via home-manager, afterglow look, lock/idle off;
 see `nix/desktop-profile.nix`): binds/autostart/virtual_input, bar, foot,
 launcher, wallpaper and cursor follow the profile, with container-only
 overrides (no systemd/hardware services, static look values since the

@@ -4,13 +4,13 @@
   daemon, no launcher. The smallest thing that streams.
 - L1 `image-l1`: L0 + `scootbar` + `scootbg` + `fuzzel` (the desktop profile
   packages from the scoot flake).
-- final `image-try-scoot`: L1 + the ginger-night look (the look's wallpaper
-  from the scoot flake input, `fit` on its black fill; foot palette and
-  FiraCode Nerd Font, bar colors/shape with the look's load/cpu/network
-  modules and Nerd icons, scoot appearance/rings, fuzzel theme, starship
-  prompt, btop setup and cursor read from the flake -- see
-  `nix/ginger-night.nix`; volume/battery/buttons stay out: they need a
-  sound server, hardware, or apps not shipped here).
+- final `image-try-scoot`: L1 + the afterglow look, scoot's default (the
+  look's WebP wallpaper from the scoot flake input; foot palette and
+  JetBrains Mono, the bar in Inter with the look's colors, shape, tokens
+  and icons via the Symbols Nerd Font, scoot appearance/rings, fuzzel
+  theme, starship prompt, btop setup and cursor read from the flake -- see
+  `nix/look.nix`; volume/battery stay out: they need a sound server or
+  hardware not shipped here, so load/cpu modules stand in).
 
 ## Diet (reviewer §5 plan, implemented this round)
 
@@ -106,7 +106,27 @@ the new files (`nvim/colors`, `nvim/plugin`, `mimeapps.list`,
 autostart) unchanged; `scoot msg locked` still false. Diet step 1 still
 holds; `xdg-utils`/man-db/qt6ct still filtered out.
 
-Why FiraCode Nerd Font ships whole instead of a subset: a Nerd-Font subset would break the look's icon coverage on the next scoot bump (any new glyph the look adopts would need re-subsetting, and foot, starship and the bar each draw from different corners of the font), so the image carries the font package as nixpkgs ships it -- one output, all weights -- and follows the look on bump rather than pinning a glyph list that silently rots.
+## scoot v0.8.0 bump: afterglow
+
+scoot v0.8.0 retired ginger-night (and its four siblings) and made
+`afterglow` the default look, so the image follows it: `nix/ginger-night.nix`
+became `nix/look.nix`, the wallpaper is afterglow's `wallpaper.webp`
+(seeded as `/defaults/wallpaper.webp`, with a `wallpaper.png` symlink for
+older `/config` volumes), and `rootfs/init` copies each
+`/defaults/btop-themes/*.theme` under its own file name (`afterglow.theme`,
+the name the look's `btop.conf` asks for). Fonts follow the look's faces:
+Inter (bar), JetBrains Mono (foot) and the Symbols Nerd Font (bar icons,
+starship glyphs) replace FiraCode Nerd Font and DroidSansM Nerd Font Propo
+(~31 MB of font files in place of ~56 MB). Image sizes for this bump are
+not re-measured here; the rounds above are records of their own commits.
+The baked config mirrors scoot-look's `render_scoot` and `render_bar`
+(ring tint and glow, cursor color, wallpaper transition, bar motion and
+font size); not mirrored: `render_notify`/`render_launch` (card style,
+frosted backdrop; the launcher here is fuzzel) and `render_bar`'s radius
+clamp (the example's own `radius = 18` stands).
+
+Why FiraCode Nerd Font shipped whole instead of a subset (through scoot
+v0.7.x): a Nerd-Font subset would break the look's icon coverage on the next scoot bump (any new glyph the look adopts would need re-subsetting, and foot, starship and the bar each draw from different corners of the font), so the image carries the font package as nixpkgs ships it -- one output, all weights -- and follows the look on bump rather than pinning a glyph list that silently rots.
 
 Method: root-env closure via `nix path-info --closure-size`; tarball bytes
 via `ls -l` on the built store tarball; unpacked via `docker export` (the
