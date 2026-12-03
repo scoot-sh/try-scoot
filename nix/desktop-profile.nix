@@ -2,7 +2,7 @@
 #
 # Evaluates a home-manager configuration at build time (home-manager
 # follows nixpkgs; scoot's `homeModules` from the scoot flake input)
-# with the ginger-night look and container-appropriate slots, then
+# with the session look (nix/look.nix) and container-appropriate slots, then
 # exposes the generated files for the image's /defaults seeding.
 #
 # Slots that need systemd/hardware are off: idle/lock/mediaInhibit
@@ -34,7 +34,20 @@
   # into the generated config instead, read live from the scoot
   # flake so the bump moves them. Binds/autostart/virtual_input
   # still come from the profile below.
-  ginger = import ./ginger-night.nix {inherit lib;} {inherit scootFlake;};
+  look = import ./look.nix {inherit lib;} {inherit scootFlake;};
+  # The look's own bar tokens (`[apps.scootbar]` in look.toml, dotted
+  # keys like "bar.padding"), applied here the way the runtime look layer
+  # would: the container runs no `scoot look sync`.
+  barTokens = look.manifest.apps.scootbar or {};
+  barToken = key: fallback: barTokens.${key} or fallback;
+  # Icons for the two container-only modules (the look ships none for
+  # them): Material Design glyphs from the Nerd symbols font, the ones
+  # scoot's retired ginger-night bar used. Decoded through TOML so the
+  # `\U` escapes become the characters.
+  containerIcons = builtins.fromTOML ''
+    load = "\U000F061A"
+    cpu = "\U000F0EE0"
+  '';
   hmConfig = hmLib {
     inherit pkgs;
     modules = [
@@ -51,72 +64,67 @@
 
         programs.scoot.enable = true;
         programs.scoot.desktop.enable = true;
-        programs.scoot.look = "ginger-night";
+        programs.scoot.look = look.name;
         # Only the demo look in the image (default is every shipped
         # look; the others would ride the closure for nothing).
-        programs.scoot.looks = ["ginger-night"];
+        programs.scoot.looks = [look.name];
 
-        # Bar modules for the container: what a container can back
-        # (workspaces, clock, window title, load/cpu/network).
-        # Volume/battery need hardware; launcher buttons need apps.
+        # Bar modules for the container: the look's own arrangement
+        # (workspaces, minimap and window title left; the clock last on
+        # the right) where a container can back it. Volume/battery need a
+        # sound server or hardware that is not here, so the two
+        # command-fed modules (load, cpu) stand in for them.
         # Static theming from the look's own files (no runtime layer
-        # in the container): colors, shape and icons baked here,
-        # following the scoot bump via nix/ginger-night.nix.
+        # in the container): colors, shape, opacity and icons baked
+        # here, following the scoot bump via nix/look.nix.
         programs.scootbar.enable = true;
         programs.scootbar.systemd.enable = false;
         programs.scootbar.settings = {
-          left = ["workspaces"];
-          center = ["clock"];
-          right = ["window-title" "load" "cpu" "network"];
+          left = ["workspaces" "minimap" "window-title"];
+          center = [];
+          right = ["load" "cpu" "network" "clock"];
           bar = {
-            height = ginger.barExample.bar.height;
-            margin = ginger.barExample.bar.margin;
-            radius = ginger.barExample.bar.radius;
-            opacity = ginger.barExample.bar.opacity;
-            font-size = ginger.barExample.bar.font-size;
-            padding = ginger.barExample.bar.padding;
-            spacing = ginger.barExample.bar.spacing;
-            separator = ginger.barExample.bar.separator;
+            inherit (look.barExample.bar) height margin radius;
+            opacity = look.manifest.opacity.bar;
+            padding = barToken "bar.padding" 10;
+            spacing = barToken "bar.spacing" 8;
+            shadow = barToken "bar.shadow" "none";
+            font-weight = look.manifest.fonts.ui-weight or 400;
+            # The look's UI face (Inter, instanced at the look's weight);
+            # it has no icon glyphs (see the look's bar.toml), so the Nerd
+            # symbols font carries the module icons. The image's
+            # `scoot-bar-look` wrapper passes the same face.
+            font = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
+            fallback-fonts = ["${pkgs.nerd-fonts.symbols-only}/share/fonts/truetype/NerdFonts/Symbols/SymbolsNerdFont-Regular.ttf"];
           };
           colors = {
-            background = ginger.ginger.barColors.background;
-            foreground = ginger.ginger.barColors.foreground;
-            accent = ginger.ginger.barColors.accent;
-            hover = ginger.ginger.barColors.hover;
-            dim = ginger.ginger.barColors.dim;
-            urgent = ginger.ginger.barColors.urgent;
+            inherit (look.look.barColors) background foreground accent dim urgent;
+            hover = look.look.barColors.hover or look.look.barColors.accent;
           };
           workspaces = {
-            pill-shape = ginger.barExample.workspaces.pill-shape;
-            pill-inset = ginger.barExample.workspaces.pill-inset;
-            item-gap = ginger.barExample.workspaces.item-gap;
-            margin = ginger.barExample.workspaces.margin;
-            disc = ginger.barExample.workspaces.disc;
-            inactive-color = ginger.barExample.workspaces.inactive-color;
+            pill-shape = barToken "workspaces.pill-shape" look.barExample.workspaces.pill-shape;
+            pill-inset = look.barExample.workspaces.pill-inset;
+            item-gap = barToken "workspaces.item-gap" 1;
+            inactive-color = barToken "workspaces.inactive-color" look.look.barColors.dim;
           };
           window-title = {
-            icon = ginger.barExample."window-title".icon;
-            show-app-id = ginger.barExample."window-title".show-app-id;
-            max-width = ginger.barExample."window-title".max-width;
+            inherit (look.barExample."window-title") show-app-id max-width;
           };
           clock = {
-            format = ginger.barExample.clock.format;
-            icon = ginger.barExample.clock.icon;
+            inherit (look.barExample.clock) format;
           };
           exec.load = {
             command = ["/usr/local/bin/scoot-bar-load"];
-            icon = ginger.barExample.exec.load.icon;
+            icon = containerIcons.load;
             placeholder = "...";
           };
           exec.cpu = {
             command = ["/usr/local/bin/scoot-bar-cpu"];
-            icon = ginger.barExample.exec.cpu.icon;
+            icon = containerIcons.cpu;
             placeholder = "...";
           };
           network = {
-            icon-wifi = ginger.barExample.network.icon-wifi;
-            icon-ethernet = ginger.barExample.network.icon-ethernet;
-            show-text = ginger.barExample.network.show-text;
+            inherit (look.barExample.network) icon-wifi icon-ethernet show-text;
           };
         };
 
@@ -150,7 +158,7 @@
         programs.scoot.desktop.theme.targets.qt.enable = false;
 
         # nvim is the image's default editor (EDITOR/VISUAL, text/plain
-        # via the profile, colorscheme following ginger-night): link the
+        # via the profile, colorscheme following the look): link the
         # look's colorscheme and select it (no programs.neovim in the
         # container, so the selection lands).
         programs.scoot.desktop.theme.targets.editor.nvim.enable = true;
@@ -178,27 +186,25 @@
 
         # Static look (no runtime `scoot look sync` in the container):
         # appearance, wallpaper and layout baked from the look's own
-        # files (via nix/ginger-night.nix, following the scoot bump).
+        # files (via nix/look.nix, following the scoot bump).
         # Binds/autostart above still come from the profile.
-        programs.scoot.settings.layout = {
-          default_column_width = 1;
-          gap = ginger.scootExample.layout.gap;
-        };
+        programs.scoot.settings.layout = look.scootExample.layout;
+        programs.scoot.settings.animation = look.scootExample.animation;
         programs.scoot.settings.appearance = {
-          background_color = ginger.ginger.appearance.background_color;
-          corner_radius = ginger.scootExample.appearance.corner_radius;
-          focus_ring_width = ginger.scootExample.appearance.focus_ring_width;
-          focus_ring_inactive_width = ginger.scootExample.appearance.focus_ring_inactive_width;
-          focus_ring_active_color = ginger.ginger.appearance.focus_ring_active_color;
-          focus_ring_inactive_color = ginger.ginger.appearance.focus_ring_inactive_color;
-          cursor_theme = ginger.cursor.name;
-          cursor_size = ginger.cursor.size;
+          background_color = look.look.appearance.background_color;
+          corner_radius = look.manifest.shape.radius;
+          focus_ring_width = look.manifest.shape.ring-width;
+          focus_ring_inactive_width = look.manifest.shape.ring-inactive-width;
+          focus_ring_active_color = look.look.appearance.focus_ring_active_color;
+          focus_ring_inactive_color = look.look.appearance.focus_ring_inactive_color;
+          cursor_theme = look.cursor.name;
+          cursor_size = look.cursor.size;
           prefer_no_csd = true;
         };
         programs.scoot.settings.wallpaper = {
-          image = "/defaults/wallpaper.png";
-          mode = ginger.ginger.wallpaper.mode;
-          fill = ginger.ginger.wallpaper.fill;
+          image = "/defaults/${look.wallpaperName}";
+          mode = look.look.wallpaper.mode;
+          fill = look.look.wallpaper.fill;
         };
         programs.scoot.settings.binds = {
           "alt+Return" = "spawn foot";
@@ -325,7 +331,7 @@ in {
   mimeApps = fileOf "mimeapps.list" null;
   editorDesktopEntry = dataFileOf "applications/scoot-editor.desktop" null;
   # Wallpaper file from the look (store path, not generated).
-  wallpaperFile = scootFlake.outPath + "/docs/examples/ginger-night/wallpaper.png";
+  inherit (look) wallpaperFile wallpaperName;
   # For assertions: no idle/lock packages in the closure.
   hasSwayidle = builtins.elem "swayidle" (map (p: p.pname or p.name or "") cfg.home.packages);
 }

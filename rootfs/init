@@ -44,7 +44,11 @@ seed /defaults/scoot-config.toml "$HOME/.config/scoot/config.toml"
 seed /defaults/bar.toml "$HOME/.config/scoot/bar.toml"
 seed /defaults/foot.ini "$HOME/.config/foot/foot.ini"
 seed /defaults/fuzzel.ini "$HOME/.config/fuzzel/fuzzel.ini"
-seed /defaults/wallpaper.png "$HOME/.config/scoot/wallpaper.png"
+# The wallpaper keeps its format's extension (the look's WebP, or the
+# lean images' generated PNG).
+for w in /defaults/wallpaper.*; do
+  [ -f "$w" ] && seed "$w" "$HOME/.config/scoot/$(basename "$w")"
+done
 seed /defaults/bashrc "$HOME/.bashrc"
 seed /defaults/bash_profile "$HOME/.bash_profile"
 seed /defaults/starship.toml "$HOME/.config/starship.toml"
@@ -67,7 +71,10 @@ if [ -f /defaults/scoot-editor.desktop ]; then
   seed /defaults/scoot-editor.desktop "$HOME/.local/share/applications/scoot-editor.desktop"
 fi
 seed /defaults/btop.conf "$HOME/.config/btop/btop.conf"
-seed /defaults/btop-theme.theme "$HOME/.config/btop/themes/ginger-night.theme"
+# The btop theme under the name the look's btop.conf `color_theme` names.
+for t in /defaults/btop-themes/*.theme; do
+  [ -f "$t" ] && seed "$t" "$HOME/.config/btop/themes/$(basename "$t")"
+done
 # Notification daemon config from the desktop profile (scootnotify);
 # launcher config if the profile generated one (scootlaunch, unused
 # with the fuzzel daemon but harmless to seed).

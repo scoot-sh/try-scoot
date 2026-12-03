@@ -30,15 +30,15 @@
   needBg = withBg;
   needLauncher = withLauncher;
 
-  # Ginger-night look, read live from the scoot flake input (see
-  # nix/ginger-night.nix): colors, wallpaper file, bar/scoot shapes, foot
-  # palette and font, fuzzel flags, starship prompt, btop setup and cursor
-  # all follow the scoot bump. The bar carries the look's own module set
-  # where a container can back it (load/cpu/network; volume/battery need a
-  # sound server or hardware that is not here) and the look's own icons via
-  # the shipped Nerd fonts; the `look-no-third-party` check pins the
-  # wallpaper name+sha256 so any other image fails.
-  ginger = import ./ginger-night.nix {inherit lib;} {inherit scootFlake;};
+  # The session look (afterglow, scoot's default), read live from the scoot
+  # flake input (see nix/look.nix): colors, wallpaper file, bar/scoot
+  # shapes, fuzzel flags, starship prompt, btop setup and cursor all follow
+  # the scoot bump. The bar carries the look's own module arrangement where
+  # a container can back it (volume/battery need a sound server or hardware
+  # that is not here; load/cpu stand in) and the look's icons via the Nerd
+  # symbols font; the `look-no-third-party` check pins the wallpaper
+  # name+sha256 so any other image fails.
+  look = import ./look.nix {inherit lib;} {inherit scootFlake;};
 
   # Desktop config from the real `programs.scoot.desktop` profile
   # (see nix/desktop-profile.nix): evaluated here, seeded into
@@ -52,7 +52,7 @@
   # renders empty; the look's btop.conf sets no such key. Force it off
   # (replace if the look ever gains the key, else append).
   btopConfFixed = runCommand "btop.conf" {} ''
-    cat ${pkgs.writeText "btop.conf.base" ginger.btopConfText} > $out
+    cat ${pkgs.writeText "btop.conf.base" look.btopConfText} > $out
     if grep -q '^show_disks' $out; then
       sed -i 's/^show_disks.*/show_disks = False/' $out
     else
@@ -135,8 +135,11 @@
       libgbm
       fontconfig
       dejavu_fonts
-      pkgs.nerd-fonts.droid-sans-mono
-      pkgs.nerd-fonts.fira-code
+      # The look's faces (Inter for the bar, JetBrains Mono for foot) and
+      # the Nerd symbols font for the bar icons and starship glyphs.
+      pkgs.inter
+      pkgs.jetbrains-mono
+      pkgs.nerd-fonts.symbols-only
       hicolor-icon-theme
       adwaita-icon-theme
       glib
@@ -147,8 +150,8 @@
       foot
       # Show-it-off apps: neovim (unwrapped: the wrapper's perl/python
       # providers cost ~190 MB NAR for nothing this image's plugin-free
-      # config can use) and btop (the look ships a ginger-night theme for
-      # it), plus starship (the look's prompt) and bash-completion.
+      # config can use) and btop (the look ships a btop theme for it),
+      # plus starship (the look's prompt) and bash-completion.
       pkgs.neovim-unwrapped
       pkgs.btop
       pkgs.starship
@@ -184,17 +187,23 @@
   };
 
   fontsConf = pkgs.makeFontsConf {
-    # DejaVu stays (fallback coverage, already in the closure); the Nerd
-    # fonts are the look's own faces: DroidSansM Nerd Font Propo for the
-    # bar's icons, FiraCode Nerd Font for foot (and the starship glyphs).
-    fontDirectories = with pkgs; [dejavu_fonts pkgs.nerd-fonts.droid-sans-mono pkgs.nerd-fonts.fira-code];
+    # DejaVu stays (fallback coverage, already in the closure); Inter and
+    # JetBrains Mono are the look's own faces (bar and foot), and the Nerd
+    # symbols font carries the bar icons and starship glyphs as fallback.
+    fontDirectories = with pkgs; [dejavu_fonts inter jetbrains-mono nerd-fonts.symbols-only];
   };
 
   # Wallpaper: the desktop profile's file when the look is on (the
   # look's own file from the scoot input, not vendored), else the old
   # solid plum for the L0/L1 diet steps (tiny generated PNG, no
   # third-party bytes).
-  wallpaperPng =
+  # The wallpaper's file name under /defaults: the look's own format
+  # (WebP for afterglow) when the look is on, else the generated PNG.
+  wallpaperName =
+    if withLook
+    then desktopProfile.wallpaperName
+    else "wallpaper.png";
+  wallpaperFile =
     if withLook
     then desktopProfile.wallpaperFile
     else
@@ -286,7 +295,7 @@
   footConfig =
     if withLook
     # Foot from the desktop profile (theme module, look's palette +
-    # FiraCode Nerd Font): replaces the hand-read foot.ini.
+    # JetBrains Mono): replaces the hand-read foot.ini.
     then desktopProfile.footConfig
     else
       pkgs.writeText "foot.ini" ''
@@ -304,10 +313,12 @@
     layer = overlay
   '';
 
-  # The look tunes the bar with DroidSansM Nerd Font Propo (the glyphs the
+  # The look's UI face for the bar (Inter, a variable font scootbar
+  # instances at the look's weight); the icons come from the Nerd symbols
+  # fallback named in the generated bar.toml.
   # module icons need); point the daemon at the shipped file.
   barLookWrapper = writeShellScriptBin "scoot-bar-look" ''
-    exec ${scootbarPkg}/bin/scootbar daemon --font /usr/share/fonts/opentype/NerdFonts/DroidSansM/DroidSansMNerdFontPropo-Regular.otf "$@"
+    exec ${scootbarPkg}/bin/scootbar daemon --font ${pkgs.inter}/share/fonts/truetype/InterVariable.ttf "$@"
   '';
 
   # Bar helpers, written fresh for this repo (MIT): the bar streams, it does
@@ -340,7 +351,7 @@
   # mechanism upstream's fuzzel-theme.nix ships for the desktop pickers).
   # Binds spawn this when the look is on; plain `fuzzel` stays available.
   fuzzelLookWrapper = writeShellScriptBin "fuzzel-look" ''
-    exec ${pkgs.fuzzel}/bin/fuzzel${ginger.fuzzelFlags} "$@"
+    exec ${pkgs.fuzzel}/bin/fuzzel${look.fuzzelFlags} "$@"
   '';
 
   wtypeShim = writeShellScriptBin "wtype" ''
@@ -438,7 +449,7 @@
     mkdir -p $out/usr/share/webapps
     cp -rL ${novncWeb}/. $out/usr/share/webapps/novnc/
     cp -r ${../rootfs/defaults}/. $out/defaults/
-    cp ${wallpaperPng} $out/defaults/wallpaper.png
+    cp ${wallpaperFile} $out/defaults/${wallpaperName}
     cp ${scootConfig} $out/defaults/scoot-config.toml
     cp ${barConfig} $out/defaults/bar.toml
     cp ${footConfig} $out/defaults/foot.ini
@@ -451,7 +462,7 @@
         ${lib.optionalString (desktopProfile.launchConfig != null) "cp ${desktopProfile.launchConfig} $out/defaults/launch.toml"}
       ''
       else ''
-        cp ${pkgs.writeText "starship.toml" ginger.starshipText} $out/defaults/starship.toml
+        cp ${pkgs.writeText "starship.toml" look.starshipText} $out/defaults/starship.toml
       ''
     }
     ${
@@ -465,7 +476,7 @@
         cp ${desktopProfile.nvimPlugin} $out/defaults/nvim-plugin.lua
         cat > $out/defaults/nvim-init.vim <<'VIM'
         " try-scoot nvim defaults (MIT): options only, no colors.
-        " Colors follow the ginger-night look via nvim/colors/scoot-look.lua
+        " Colors follow the look via nvim/colors/scoot-look.lua
         " + nvim/plugin/scoot-look.lua from the desktop profile.
         set termguicolors
         set background=dark
@@ -478,18 +489,20 @@
         cp ${desktopProfile.editorDesktopEntry} $out/defaults/scoot-editor.desktop
       ''
       else ''
-        cp ${pkgs.writeText "init.vim" ginger.nvimInit} $out/defaults/nvim-init.vim
+        cp ${pkgs.writeText "init.vim" look.nvimInit} $out/defaults/nvim-init.vim
       ''
     }
     ${
       if withLook
       then ''
         cp ${btopConfProfileFixed} $out/defaults/btop.conf
-        cp ${desktopProfile.btopTheme} $out/defaults/btop-theme.theme
+        mkdir -p $out/defaults/btop-themes
+        cp ${desktopProfile.btopTheme} $out/defaults/btop-themes/${desktopProfile.btopThemeNameBase}
       ''
       else ''
         cp ${btopConfFixed} $out/defaults/btop.conf
-        cp ${pkgs.writeText "ginger-night.theme" ginger.btopThemeText} $out/defaults/btop-theme.theme
+        mkdir -p $out/defaults/btop-themes
+        cp ${pkgs.writeText look.btopThemeName look.btopThemeText} $out/defaults/btop-themes/${look.btopThemeName}
       ''
     }
     mkdir -p $out/usr/local/bin
@@ -532,8 +545,8 @@
       "VISUAL=nvim"
     ]
     ++ lib.optionals withLook [
-      "XCURSOR_THEME=${ginger.cursor.name}"
-      "XCURSOR_SIZE=${toString ginger.cursor.size}"
+      "XCURSOR_THEME=${look.cursor.name}"
+      "XCURSOR_SIZE=${toString look.cursor.size}"
     ];
 in
   dockerTools.buildLayeredImage {

@@ -9,7 +9,7 @@
 # browsers that grab Alt): Return opens a terminal, d the launcher,
 # q closes, h/l moves focus between columns.
 printf '%s\n' \
-  'try-scoot: ginger-night scoot in your browser.' \
+  'try-scoot: scoot, afterglow look, in your browser.' \
   'Super+Return terminal, Super+d launcher' \
   'Super+q close, Super+h/l columns (Alt mirrors all)' \
   'Columns scroll, no GPU, agent-drivable via scoot msg.' \

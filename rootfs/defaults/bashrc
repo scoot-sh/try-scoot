@@ -21,8 +21,8 @@ if [ -r /usr/share/bash-completion/bash_completion ]; then
   . /usr/share/bash-completion/bash_completion
 fi
 
-# Prompt: the look's starship config (ginger palette, Nerd glyphs matching
-# the shipped FiraCode Nerd Font). Explicit STARSHIP_CONFIG wins.
+# Prompt: the look's starship config (the look's palette; its Nerd glyphs
+# come from the shipped Symbols Nerd Font). Explicit STARSHIP_CONFIG wins.
 if [ -z "${STARSHIP_CONFIG:-}" ] && [ -r "$HOME/.config/starship.toml" ]; then
   export STARSHIP_CONFIG="$HOME/.config/starship.toml"
 fi

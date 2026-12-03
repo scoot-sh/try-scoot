@@ -88,7 +88,11 @@
       default = image-try-scoot;
     });
 
-    checks = forAllSystems (pkgs: {
+    checks = forAllSystems (pkgs: let
+      # The session look (see nix/look.nix): the wallpaper check below
+      # reads the look's name and wallpaper file name from it.
+      look = import ./nix/look.nix {inherit lib;} {scootFlake = scoot;};
+    in {
       cursor-dot-fallback = pkgs.runCommand "cursor-dot-fallback-check" {nativeBuildInputs = [pkgs.coreutils];} ''
         echo "checking noVNC redirect keeps the dot-cursor fallback"
         # wayvnc -r paints the arrow into the frames, but scoot sends no
@@ -109,7 +113,7 @@
           exit 1
         fi
         # No binary images vendored in this repo: the session wallpaper
-        # comes from the scoot flake input (see nix/ginger-night.nix), not
+        # comes from the scoot flake input (see nix/look.nix), not
         # from a file committed here. Any png/jpg committed under rootfs
         # is rejected so a third-party wallpaper cannot slip in as a file.
         if find ${./rootfs} -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit | grep -q .; then
@@ -117,16 +121,17 @@
           find ${./rootfs} -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) >&2
           exit 1
         fi
-        # The one allowed wallpaper: ginger-night's file from the scoot
-        # input, pinned by name and by sha256. A scoot bump that swaps the
+        # The one allowed wallpaper: the look's file from the scoot input
+        # (afterglow's, rendered by scoot from its MIT scene file), pinned
+        # by name and by sha256. A scoot bump that swaps the
         # wallpaper (or a third-party image under that path) fails here
         # until the allowlist is deliberately updated.
-        expected_name="wallpaper.png"
-        expected_sha="57d2e07f79f2c46a7e4165b209bbd24948f2ebfbfc653e0e584de6a1a1318f58"
-        look_png="${scoot}/docs/examples/ginger-night/wallpaper.png"
-        actual_name="$(basename "$look_png")"
-        actual_sha="$(sha256sum "$look_png" | cut -d' ' -f1)"
-        echo "ginger-night wallpaper: $actual_name $actual_sha"
+        expected_name="wallpaper.webp"
+        expected_sha="576bce01687f4655f77c50151fbfbd23edf127e421c2937f438cfe9fbadbbcd6"
+        look_wallpaper="${scoot}/looks/${look.name}/${look.wallpaperName}"
+        actual_name="$(basename "$look_wallpaper")"
+        actual_sha="$(sha256sum "$look_wallpaper" | cut -d' ' -f1)"
+        echo "${look.name} wallpaper: $actual_name $actual_sha"
         if [ "$actual_name" != "$expected_name" ]; then
           echo "wallpaper name drifted: $actual_name != $expected_name (update flake.nix allowlist)" >&2
           exit 1
