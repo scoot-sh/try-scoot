@@ -364,6 +364,12 @@
     cp -r ${../rootfs/defaults}/. $out/defaults/
     cp -r ${../rootfs/selkies/defaults}/. $out/defaults/
     cp ${wallpaperFile} $out/defaults/${wallpaperName}
+    ${lib.optionalString (wallpaperName != "wallpaper.png") ''
+      # Compat for /config volumes seeded before scoot v0.8.0: their
+      # config.toml still names /defaults/wallpaper.png (seed never
+      # overwrites). scootbg tells formats apart by content, not name.
+      ln -s ${wallpaperName} $out/defaults/wallpaper.png
+    ''}
     cp ${scootConfig} $out/defaults/scoot-config.toml
     cp ${barConfig} $out/defaults/bar.toml
     cp ${footConfig} $out/defaults/foot.ini

@@ -111,12 +111,19 @@ holds; `xdg-utils`/man-db/qt6ct still filtered out.
 scoot v0.8.0 retired ginger-night (and its four siblings) and made
 `afterglow` the default look, so the image follows it: `nix/ginger-night.nix`
 became `nix/look.nix`, the wallpaper is afterglow's `wallpaper.webp`
-(seeded as `/defaults/wallpaper.webp`), and the btop theme is seeded under
-the name the look's `btop.conf` names. Fonts follow the look's faces:
+(seeded as `/defaults/wallpaper.webp`, with a `wallpaper.png` symlink for
+older `/config` volumes), and `rootfs/init` copies each
+`/defaults/btop-themes/*.theme` under its own file name (`afterglow.theme`,
+the name the look's `btop.conf` asks for). Fonts follow the look's faces:
 Inter (bar), JetBrains Mono (foot) and the Symbols Nerd Font (bar icons,
 starship glyphs) replace FiraCode Nerd Font and DroidSansM Nerd Font Propo
 (~31 MB of font files in place of ~56 MB). Image sizes for this bump are
 not re-measured here; the rounds above are records of their own commits.
+The baked config mirrors scoot-look's `render_scoot` and `render_bar`
+(ring tint and glow, cursor color, wallpaper transition, bar motion and
+font size); not mirrored: `render_notify`/`render_launch` (card style,
+frosted backdrop; the launcher here is fuzzel) and `render_bar`'s radius
+clamp (the example's own `radius = 18` stands).
 
 Why FiraCode Nerd Font shipped whole instead of a subset (through scoot
 v0.7.x): a Nerd-Font subset would break the look's icon coverage on the next scoot bump (any new glyph the look adopts would need re-subsetting, and foot, starship and the bar each draw from different corners of the font), so the image carries the font package as nixpkgs ships it -- one output, all weights -- and follows the look on bump rather than pinning a glyph list that silently rots.

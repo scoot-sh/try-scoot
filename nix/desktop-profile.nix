@@ -40,6 +40,16 @@
   # would: the container runs no `scoot look sync`.
   barTokens = look.manifest.apps.scootbar or {};
   barToken = key: fallback: barTokens.${key} or fallback;
+  # Manifest tables `render_scoot`/`render_bar` read (see below).
+  lookShape = look.manifest.shape or {};
+  lookWall = look.manifest.wallpaper or {};
+  lookEffects = look.manifest.effects or {};
+  cursorAccent = (look.manifest.cursor or {}).accent or look.manifest.palette.focus;
+  # `pt_to_px` in scoot-look: floor((pt * 4 + 1) / 3), clamped 1..256.
+  ptToPx = pt: let
+    px = builtins.floor ((pt * 4.0 + 1.0) / 3.0);
+  in
+    lib.max 1 (lib.min 256 px);
   # Icons for the two container-only modules (the look ships none for
   # them): Material Design glyphs from the Nerd symbols font, the ones
   # scoot's retired ginger-night bar used. Decoded through TOML so the
@@ -83,20 +93,29 @@
           left = ["workspaces" "minimap" "window-title"];
           center = [];
           right = ["load" "cpu" "network" "clock"];
-          bar = {
-            inherit (look.barExample.bar) height margin radius;
-            opacity = look.manifest.opacity.bar;
-            padding = barToken "bar.padding" 10;
-            spacing = barToken "bar.spacing" 8;
-            shadow = barToken "bar.shadow" "none";
-            font-weight = look.manifest.fonts.ui-weight or 400;
-            # The look's UI face (Inter, instanced at the look's weight);
-            # it has no icon glyphs (see the look's bar.toml), so the Nerd
-            # symbols font carries the module icons. The image's
-            # `scoot-bar-look` wrapper passes the same face.
-            font = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
-            fallback-fonts = ["${pkgs.nerd-fonts.symbols-only}/share/fonts/truetype/NerdFonts/Symbols/SymbolsNerdFont-Regular.ttf"];
-          };
+          bar =
+            {
+              inherit (look.barExample.bar) height margin radius;
+              opacity = look.manifest.opacity.bar;
+              padding = barToken "bar.padding" 10;
+              spacing = barToken "bar.spacing" 8;
+              shadow = barToken "bar.shadow" (lookEffects.shadow or "none");
+              font-weight = look.manifest.fonts.ui-weight or 400;
+              # `render_bar`'s font size and popup motion from the look.
+              font-size = ptToPx (look.manifest.fonts.size or 10.0);
+            }
+            // lib.optionalAttrs (lookEffects ? motion) {inherit (lookEffects) motion;}
+            // lib.optionalAttrs (lookEffects ? motion-duration-ms) {inherit (lookEffects) motion-duration-ms;}
+            // lib.optionalAttrs (lookEffects ? motion-bounce) {inherit (lookEffects) motion-bounce;}
+            // lib.optionalAttrs (lookEffects ? fill) {inherit (lookEffects) fill;}
+            // {
+              # The look's UI face (Inter, instanced at the look's weight);
+              # it has no icon glyphs (see the look's bar.toml), so the Nerd
+              # symbols font carries the module icons. The image's
+              # `scoot-bar-look` wrapper passes the same face.
+              font = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
+              fallback-fonts = ["${pkgs.nerd-fonts.symbols-only}/share/fonts/truetype/NerdFonts/Symbols/SymbolsNerdFont-Regular.ttf"];
+            };
           colors = {
             inherit (look.look.barColors) background foreground accent dim urgent;
             hover = look.look.barColors.hover or look.look.barColors.accent;
@@ -190,22 +209,39 @@
         # Binds/autostart above still come from the profile.
         programs.scoot.settings.layout = look.scootExample.layout;
         programs.scoot.settings.animation = look.scootExample.animation;
-        programs.scoot.settings.appearance = {
-          background_color = look.look.appearance.background_color;
-          corner_radius = look.manifest.shape.radius;
-          focus_ring_width = look.manifest.shape.ring-width;
-          focus_ring_inactive_width = look.manifest.shape.ring-inactive-width;
-          focus_ring_active_color = look.look.appearance.focus_ring_active_color;
-          focus_ring_inactive_color = look.look.appearance.focus_ring_inactive_color;
-          cursor_theme = look.cursor.name;
-          cursor_size = look.cursor.size;
-          prefer_no_csd = true;
-        };
-        programs.scoot.settings.wallpaper = {
-          image = "/defaults/${look.wallpaperName}";
-          mode = look.look.wallpaper.mode;
-          fill = look.look.wallpaper.fill;
-        };
+        programs.scoot.settings.appearance =
+          {
+            background_color = look.look.appearance.background_color;
+            corner_radius = look.manifest.shape.radius;
+            focus_ring_width = look.manifest.shape.ring-width;
+            focus_ring_inactive_width = look.manifest.shape.ring-inactive-width;
+            focus_ring_active_color = look.look.appearance.focus_ring_active_color;
+            focus_ring_inactive_color = look.look.appearance.focus_ring_inactive_color;
+            cursor_theme = look.cursor.name;
+            cursor_size = look.cursor.size;
+            prefer_no_csd = true;
+          }
+          # What scoot-look's `render_scoot` adds from the look
+          # (crates/scoot-look/src/render.rs in scoot v0.8.0): the ring's
+          # app tint and glow only where the look sets them, and the cursor
+          # fill, which defaults to the palette's focus color and is left
+          # out for "none".
+          // lib.optionalAttrs (lookShape ? ring-tint) {focus_ring_app_tint = lookShape.ring-tint;}
+          // lib.optionalAttrs (lookShape ? ring-glow) {focus_ring_glow = lookShape.ring-glow;}
+          // lib.optionalAttrs (cursorAccent != "none") {cursor_color = cursorAccent;};
+        # The wallpaper as `render_scoot` writes it: transition (default
+        # "none") and its tunables, the tunables as strings.
+        programs.scoot.settings.wallpaper =
+          {
+            image = "/defaults/${look.wallpaperName}";
+            mode = lookWall.mode or "fill";
+            fill = lookWall.fill or look.look.barColors.background;
+            transition = lookWall.transition or "none";
+          }
+          // lib.optionalAttrs (lookWall ? duration-ms) {duration-ms = toString lookWall.duration-ms;}
+          // lib.optionalAttrs (lookWall ? position) {inherit (lookWall) position;}
+          // lib.optionalAttrs (lookWall ? feather) {feather = toString lookWall.feather;}
+          // lib.optionalAttrs (lookWall ? glow) {inherit (lookWall) glow;};
         programs.scoot.settings.binds = {
           "alt+Return" = "spawn foot";
           "super+Return" = "spawn foot";

@@ -45,9 +45,10 @@ seed /defaults/bar.toml "$HOME/.config/scoot/bar.toml"
 seed /defaults/foot.ini "$HOME/.config/foot/foot.ini"
 seed /defaults/fuzzel.ini "$HOME/.config/fuzzel/fuzzel.ini"
 # The wallpaper keeps its format's extension (the look's WebP, or the
-# lean images' generated PNG).
+# lean images' generated PNG); the look images' wallpaper.png compat
+# symlink is not copied.
 for w in /defaults/wallpaper.*; do
-  [ -f "$w" ] && seed "$w" "$HOME/.config/scoot/$(basename "$w")"
+  [ -f "$w" ] && [ ! -L "$w" ] && seed "$w" "$HOME/.config/scoot/$(basename "$w")"
 done
 seed /defaults/bashrc "$HOME/.bashrc"
 seed /defaults/bash_profile "$HOME/.bash_profile"

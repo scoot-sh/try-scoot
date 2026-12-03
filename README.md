@@ -8,7 +8,7 @@ docker run --rm -p 127.0.0.1:6080:6080 ghcr.io/scoot-sh/try-scoot
 ![try-scoot before scoot v0.8.0, in the retired ginger-night look: a live btop column beside a welcome terminal under a floating bar. The image now ships the afterglow look; this screenshot predates it](docs/show-it-off.png)
 
 The smallest fast way to try scoot: a lightweight desktop running scoot
-v0.6.2 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
+v0.8.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
 renderer resolves to the CPU tier here; software capture); no client install.
 
 - **Tiny:** 282.2 MiB pull, 842.7 MiB unpacked (`docker export`), with a
@@ -44,6 +44,9 @@ exactly what follows. One deliberate divergence: the volume and battery
 modules need a sound server or hardware that is not in this container, so
 the bar carries load and cpu modules in their place. The screenshots in
 `docs/` predate scoot v0.8.0 and still show the retired ginger-night look.
+A `/config` volume from an older image keeps its old bar and scoot
+config (seeding never overwrites); recreate it to get afterglow's bar and
+icons.
 
 What drove scoot: a no-GPU webtop you can open in a browser, and a desktop an
 agent can drive as easily as a person (scoot's control socket). This image is
