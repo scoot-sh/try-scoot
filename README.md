@@ -8,7 +8,7 @@ docker run --rm -p 127.0.0.1:6080:6080 ghcr.io/scoot-sh/try-scoot
 ![try-scoot before scoot v0.8.0, in the retired ginger-night look: a live btop column beside a welcome terminal under a floating bar. The image now ships the afterglow look; this screenshot predates it](docs/show-it-off.png)
 
 The smallest fast way to try scoot: a lightweight desktop running scoot
-v0.8.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
+v0.9.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
 renderer resolves to the CPU tier here; software capture); no client install.
 
 - **Tiny:** 282.2 MiB pull, 842.7 MiB unpacked (`docker export`), with a
@@ -32,9 +32,9 @@ renderer resolves to the CPU tier here; software capture); no client install.
   columns above; `Super+d` opens the themed launcher (btop, foot, neovim
   all listed).
 
-What you see is scoot's default look, `afterglow`: one lavender, coral and
-amber gradient wallpaper (rendered by scoot from the look's own scene file,
-no photos), coral focus rings, the floating translucent bar in Inter with
+What you see is scoot's default look, `afterglow`: a wallpaper of dusk on
+the planet Proxima b (ESO artwork, see [Credits](#credits)), gold focus
+rings, the floating translucent bar in Inter with
 the look's icons (via the Symbols Nerd Font), the foot palette in JetBrains
 Mono, the themed launcher and the Mocu cursor (scoot's default cursor
 theme). The look is read live from the scoot flake input
@@ -238,6 +238,15 @@ per-arch tags on pull requests from this repo, so the `ghcr.io/…` one-liner is
 testable before merge. Builds read the `scoot-sh` Cachix cache
 (read-only); pushing to it is a maintainer job needing a `CACHIX_AUTH_TOKEN`
 secret, which is deliberately not wired into CI here.
+
+## Credits
+
+Wallpaper: [Artist's impression of the planet orbiting Proxima
+Centauri](https://www.eso.org/public/images/eso1629a/), ESO/M. Kornmesser,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (cropped, mirrored,
+resized). The artwork stays under that license, not this repository's MIT
+license; keep the credit when you redistribute the image or a screenshot
+that shows it. The images carry it in `/usr/share/doc/scoot-wallpaper/`.
 
 ## How it relates to scoot and to nixos-webtop
 

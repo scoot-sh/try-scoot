@@ -107,7 +107,7 @@
         touch $out
       '';
       look-no-third-party = pkgs.runCommand "look-no-third-party-check" {nativeBuildInputs = [pkgs.coreutils];} ''
-        echo "checking repo for third-party images"
+        echo "checking repo and wallpaper for unlisted third-party images"
         if grep -riE "wallhaven|chillhop|pixabay|unsplash" ${./nix} ${./rootfs} 2>/dev/null; then
           echo "third-party image reference found in nix/rootfs" >&2
           exit 1
@@ -121,13 +121,17 @@
           find ${./rootfs} -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) >&2
           exit 1
         fi
-        # The one allowed wallpaper: the look's file from the scoot input
-        # (afterglow's, rendered by scoot from its MIT scene file), pinned
-        # by name and by sha256. A scoot bump that swaps the
-        # wallpaper (or a third-party image under that path) fails here
-        # until the allowlist is deliberately updated.
+        # The one allowed wallpaper: the look's file from the scoot input,
+        # pinned by name and by sha256. It is third-party art: afterglow's
+        # is "Artist's impression of the planet orbiting Proxima
+        # Centauri", ESO/M. Kornmesser, CC BY 4.0 (cropped, mirrored,
+        # resized; see the look's credits.json), and the images carry that
+        # credit (see nix/image.nix). A scoot bump that swaps the wallpaper
+        # (or any other image under that path) fails here until the
+        # allowlist is deliberately updated, along with the credit in
+        # README.md.
         expected_name="wallpaper.webp"
-        expected_sha="576bce01687f4655f77c50151fbfbd23edf127e421c2937f438cfe9fbadbbcd6"
+        expected_sha="133fe7ea4c0e630b5c7de5c38e5348d11f180c9783faccd3e4aaef052be842af"
         look_wallpaper="${scoot}/looks/${look.name}/${look.wallpaperName}"
         actual_name="$(basename "$look_wallpaper")"
         actual_sha="$(sha256sum "$look_wallpaper" | cut -d' ' -f1)"
