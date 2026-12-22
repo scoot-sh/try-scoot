@@ -5,7 +5,8 @@
 - L1 `image-l1`: L0 + `scootbar` + `scootbg` + `fuzzel` (the desktop profile
   packages from the scoot flake).
 - final `image-try-scoot`: L1 + the afterglow look, scoot's default (the
-  look's WebP wallpaper from the scoot flake input; foot palette and
+  look's WebP wallpaper from the scoot flake input, ESO artwork under
+  CC BY 4.0, credited in `/usr/share/doc/scoot-wallpaper/`; foot palette and
   JetBrains Mono, the bar in Inter with the look's colors, shape, tokens
   and icons via the Symbols Nerd Font, scoot appearance/rings, fuzzel
   theme, starship prompt, btop setup and cursor read from the flake -- see

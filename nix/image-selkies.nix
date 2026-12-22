@@ -431,6 +431,12 @@
     ''}
     mkdir -p $out/usr/share/doc/nerd-fonts
     cp ${../rootfs/defaults/OFL.txt} $out/usr/share/doc/nerd-fonts/OFL.txt
+    ${lib.optionalString withLook ''
+      # The wallpaper is CC BY 4.0: its attribution ships in the image.
+      mkdir -p $out/usr/share/doc/scoot-wallpaper
+      cp ${look.wallpaperCreditsFile} $out/usr/share/doc/scoot-wallpaper/credits.json
+      cp ${pkgs.writeText "CREDITS" look.wallpaperCreditText} $out/usr/share/doc/scoot-wallpaper/CREDITS
+    ''}
     ${lib.optionalString (withDesktop && withLook) ''
       cp ${fuzzelLookWrapper}/bin/fuzzel-look $out/usr/local/bin/fuzzel-look
       chmod +x $out/usr/local/bin/fuzzel-look

@@ -27,18 +27,27 @@
   barExample = builtins.fromTOML (builtins.readFile "${scootSrc}/docs/examples/${name}/bar.toml");
   scootExample = builtins.fromTOML (builtins.readFile "${scootSrc}/docs/examples/${name}/scoot.toml");
   fuzzelThemeFn = import "${scootSrc}/nix/modules/fuzzel-theme.nix" {inherit lib;};
+  wallpaperCredits = builtins.fromJSON (builtins.readFile "${scootSrc}/looks/${name}/credits.json");
 in {
   inherit name look manifest barExample scootExample;
   cursor = lookShipped.cursor;
   fuzzelFlags = fuzzelThemeFn look;
   # The session wallpaper: the look's own file (`looks/afterglow/
-  # wallpaper.webp`), rendered by scoot's wallpaper baker from the look's
-  # `wallpaper.scene.json` (no photo or third-party art; the look is MIT).
-  # 738,404 B, sha256
-  # 576bce01687f4655f77c50151fbfbd23edf127e421c2937f438cfe9fbadbbcd6.
-  # Referenced, not vendored, so a scoot bump moves it; the
-  # `look-no-third-party` check pins name+sha256 so any other image fails.
+  # wallpaper.webp`). It is third-party art, not MIT like the rest of the
+  # look: ESO/M. Kornmesser, "Artist's impression of the planet orbiting
+  # Proxima Centauri", CC BY 4.0, cropped, mirrored and resized by scoot
+  # (https://www.eso.org/public/images/eso1629a/). Referenced, not vendored,
+  # so a scoot bump moves it; the `look-no-third-party` check pins
+  # name+sha256 so any other image fails.
   wallpaperFile = look.wallpaper.image;
+  # CC BY 4.0 attribution travels with the images: the look's credit line
+  # and license link as text, and scoot's full record of the artwork.
+  wallpaperCreditsFile = "${scootSrc}/looks/${name}/credits.json";
+  wallpaperCreditText = ''
+    ${lib.concatStringsSep "\n" manifest.credits}
+    License: ${wallpaperCredits.licenseUrl}
+    Details: credits.json, beside this file.
+  '';
   wallpaperName = baseNameOf look.wallpaper.image;
   # Starship prompt and btop setup, read live from the look's own files so a
   # scoot bump moves them with the palette (registry paths, not copies).
