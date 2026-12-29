@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  inputs.scoot.url = "github:scoot-sh/scoot/v0.9.0";
+  inputs.scoot.url = "github:scoot-sh/scoot/v0.10.0";
   inputs.scoot.inputs.nixpkgs.follows = "nixpkgs";
 
   inputs.home-manager.url = "github:nix-community/home-manager";
@@ -25,11 +25,13 @@
         }));
   in {
     packages = forAllSystems (pkgs: let
-      scootPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scoot;
-      scootbgPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootbg;
-      scootbarPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootbar;
-      scootlaunchPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootlaunch;
-      scootnotifyPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootnotify;
+      # The programs written in Blood, as the desktop profile takes them. In
+      # scoot v0.10.0 the names without -blood are still those in Rust.
+      scootPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scoot-blood;
+      scootbgPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootbg-blood;
+      scootbarPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootbar-blood;
+      scootlaunchPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootlaunch-blood;
+      scootnotifyPkg = scoot.packages.${pkgs.stdenv.hostPlatform.system}.scootnotify-blood;
       # Mocu is scoot's default cursor theme since v0.2.1 (built from the
       # same vendored SVGs the compositor draws as its built-in fallback;
       # see scoot's nix/mocu-cursor-theme.nix). The look names it via
