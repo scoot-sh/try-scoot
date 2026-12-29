@@ -8,7 +8,7 @@ docker run --rm -p 127.0.0.1:6080:6080 ghcr.io/scoot-sh/try-scoot
 ![try-scoot before scoot v0.8.0, in the retired ginger-night look: a live btop column beside a welcome terminal under a floating bar. The image now ships the afterglow look; this screenshot predates it](docs/show-it-off.png)
 
 The smallest fast way to try scoot: a lightweight desktop running scoot
-v0.9.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
+v0.10.0 from the scoot flake, in your browser. No GPU needed (scoot's `auto`
 renderer resolves to the CPU tier here; software capture); no client install.
 
 - **Tiny:** 282.2 MiB pull, 842.7 MiB unpacked (`docker export`), with a
