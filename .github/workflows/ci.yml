@@ -44,6 +44,13 @@ jobs:
           extra-conf: |
             extra-substituters = https://scoot-sh.cachix.org
             extra-trusted-public-keys = scoot-sh.cachix.org-1:QMj7CMw8uqZxrvqqm6SggdxTHz6Q4prt30ydDcXJXCo=
+      # Building Blood's programs opens a user namespace (bwrap), which Ubuntu's
+      # runners refuse by default. The runner is thrown away afterwards.
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - uses: DeterminateSystems/magic-nix-cache-action@main
         with:
           upstream-cache: https://cache.nixos.org
@@ -67,6 +74,13 @@ jobs:
           extra-conf: |
             extra-substituters = https://scoot-sh.cachix.org
             extra-trusted-public-keys = scoot-sh.cachix.org-1:QMj7CMw8uqZxrvqqm6SggdxTHz6Q4prt30ydDcXJXCo=
+      # Building Blood's programs opens a user namespace (bwrap), which Ubuntu's
+      # runners refuse by default. The runner is thrown away afterwards.
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - uses: DeterminateSystems/magic-nix-cache-action@main
         with:
           upstream-cache: https://cache.nixos.org
@@ -102,6 +116,13 @@ jobs:
           extra-conf: |
             extra-substituters = https://scoot-sh.cachix.org
             extra-trusted-public-keys = scoot-sh.cachix.org-1:QMj7CMw8uqZxrvqqm6SggdxTHz6Q4prt30ydDcXJXCo=
+      # Building Blood's programs opens a user namespace (bwrap), which Ubuntu's
+      # runners refuse by default. The runner is thrown away afterwards.
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - uses: DeterminateSystems/magic-nix-cache-action@main
         with:
           upstream-cache: https://cache.nixos.org
@@ -151,6 +172,13 @@ jobs:
           extra-conf: |
             extra-substituters = https://scoot-sh.cachix.org
             extra-trusted-public-keys = scoot-sh.cachix.org-1:QMj7CMw8uqZxrvqqm6SggdxTHz6Q4prt30ydDcXJXCo=
+      # Building Blood's programs opens a user namespace (bwrap), which Ubuntu's
+      # runners refuse by default. The runner is thrown away afterwards.
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - uses: DeterminateSystems/magic-nix-cache-action@main
         with:
           upstream-cache: https://cache.nixos.org
